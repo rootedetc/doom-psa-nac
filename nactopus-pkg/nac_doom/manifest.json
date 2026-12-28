@@ -1,0 +1,20 @@
+{
+  "id": "nac_doom",
+  "name": "NAC DOOM",
+  "author": "NAC DOOM contributors",
+  "description": "Parked gameplay with a QtQuick frontend and a user-supplied IWAD.",
+  "version": "1.0.0",
+  "category": "app",
+  "icon": "payload/icons/nac_doom.png",
+  "firmware": ["44.07.33.32"],
+  "hardware": [],
+  "conflicts": [],
+  "sha256": "53dcc5a28b0a3948900331c9d7d0f79e707715f9d94f211d1c9cadf481ba1dbc",
+  "requires_reboot": true,
+  "settings_schema": [
+    {"key":"parked_only","label":"Parked only","type":"toggle","default":true},
+    {"key":"sound_enabled","label":"Sound","type":"toggle","default":false},
+    {"key":"usb_gamepad","label":"USB gamepad","type":"toggle","default":true},
+    {"key":"wad_file","label":"IWAD","type":"select","options":["auto","doom1.wad","freedoom1.wad"],"default":"auto"}
+  ]
+}
