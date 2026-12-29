@@ -55,7 +55,7 @@ flowchart LR
 
 ## Features
 
-- **Native Vehicle Apps Integration** — Adds a **DOOM** tile via a non-destructive bind mount over the stock Vehicle Apps page; the QML view is loaded on demand and released on close.
+- **Native Vehicle Apps Integration** — The default bind-mount overlay shows **Vehicle Apps** even on cars calibrated to show only **Connectivity**. It adds a **DOOM** tile whose QML view loads on demand and is released on close.
 - **Zero-Plugin, Flash-Safe Rendering** — Alternates two `320×200` BMP buffers in `tmpfs` and publishes the active frame atomically via `state.json`.
 - **Touch & USB Gamepad Support** — Play with on-screen touch controls or plug in a standard Linux USB joystick (`/dev/input/js0`).
 - **Static ARMv7 Cross-Build** — Single self-contained binary compiled with `zig cc -target arm-linux-musleabihf -mcpu=cortex_a9 -static`.
@@ -73,7 +73,7 @@ bash tools/fetch_sources.sh
 bash tools/build.sh nac
 
 # 3. Generate icons and patched Applications page (verifies stock hash)
-#    Pass `connectivity` as the 3rd arg if your car has no Vehicle Apps tab
+#    Pass `connectivity` as the 3rd arg to place DOOM in Connectivity instead.
 python3 tools/make_icons.py icons
 python3 tools/make_pages.py /path/to/stock pages            # Vehicle Apps tab
 # python3 tools/make_pages.py /path/to/stock pages connectivity  # Connectivity tab

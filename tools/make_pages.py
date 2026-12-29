@@ -24,6 +24,10 @@ LAST_TILE = {
 }
 
 def applications(text, tile='vehicle'):
+    if tile == 'vehicle':
+        text = add(text, '''    property bool myAppsTabVisibility: (InternetApi.features.tripComputer.available ||
+''', '''                                        true || // Keep Vehicle Apps available for DOOM.
+''')
     text = add(text, LAST_TILE[tile], '''
                                 // DOOM 1 of 2: own tile
                                 TwoToneButton {
