@@ -90,6 +90,17 @@ Transfer `dist/bin/nac-doom-armv7`, `system/`, `pages/`, `icons/`, `qml/`, and `
 sh system/install.sh && reboot
 ```
 
+## Using the Real DOOM WAD
+
+The engine (`doomgeneric`) **is** the real DOOM engine—only the game data file (`.wad`) differs. Because id Software's commercial WADs are copyrighted, this repo cannot bundle them and references **Freedoom** (`freedoom1.wad`) only as a free drop-in placeholder.
+
+To play the **real DOOM** instead, copy your own WAD into `/opt/nac-doom/wad/` (no rebuild needed):
+
+- **Official Shareware (Episode 1, free):** place `doom1.wad` at `/opt/nac-doom/wad/doom1.wad`.
+- **Full DOOM / DOOM II (if you own it):** copy your `doom.wad` (or `doom2.wad`) as `/opt/nac-doom/wad/doom1.wad` and remove `freedoom1.wad` if present.
+
+`nac-doom` automatically loads `doom1.wad` before falling back to `freedoom1.wad`.
+
 ## Controls
 
 | Action | Touch UI | USB Gamepad (`/dev/input/js0`) |
