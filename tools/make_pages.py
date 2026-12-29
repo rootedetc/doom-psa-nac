@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_pages.py STOCK-FOLDER OUT-FOLDER — generate the 44.07.33.32 Vehicle Apps overlay."""
+"""make_pages.py STOCK-FOLDER OUT-FOLDER [vehicle|connectivity] — generate the 44.07.33.32 Applications overlay."""
 import difflib
 import hashlib
 import sys
@@ -12,14 +12,19 @@ def add(text, anchor, new, after=True):
     return text.replace(anchor, anchor+new if after else new+anchor)
 
 
-LAST_TILE = '''                                    onClicked: {
+LAST_TILE = {
+    'vehicle': '''                                    onClicked: {
                                         InternetApi.requestVehicleScreen(InternetApiTypes.PanelLaunch_EcoCoaching)
                                     }
                                 }
-'''
+''',
+    'connectivity': '''                                    onClicked: InternetApi.requestBaiduScreen()
+                                }
+''',
+}
 
-def applications(text):
-    text = add(text, LAST_TILE, '''
+def applications(text, tile='vehicle'):
+    text = add(text, LAST_TILE[tile], '''
                                 // DOOM 1 of 2: own tile
                                 TwoToneButton {
                                     directSource: "file:///opt/nac-doom/icons/doom"
@@ -59,7 +64,9 @@ PAGES = (('0a06510926c00a3d4c36e57f58a03e47', 'Conn/Internet/qml/InternetHMILib/
 )
 
 
-def make(old):
+def make(old, tile='vehicle'):
+    if tile not in LAST_TILE:
+        raise SystemExit(f'tile={tile}: must be vehicle or connectivity, nothing written')
     made, lines, said = {}, [], []
     for md5, place, change, program, unit in PAGES:
         name = place.rsplit('/', 1)[1]
@@ -67,7 +74,7 @@ def make(old):
             raise SystemExit(f'{name}: not the file of firmware 44.07.33.32, nothing written')
         end = '\r\n' if b'\r\n' in old[name] else '\n'
         text = old[name].decode('utf-8').replace('\r\n', '\n')
-        new = change(text)
+        new = change(text, tile)
         diff = [x for x in difflib.unified_diff(text.splitlines(), new.splitlines(), lineterm='', n=0) if x[:3] not in ('+++', '---')]
         gone = sum(x[0] == '-' for x in diff)
         if gone:
@@ -80,13 +87,14 @@ def make(old):
 
 if __name__ == '__main__':
     stock, out = Path(sys.argv[1]), Path(sys.argv[2])
+    tile = sys.argv[3] if len(sys.argv) > 3 else 'vehicle'
     old = {}
     for _, place, *_ in PAGES:
         name = place.rsplit('/', 1)[1]
         old[name] = (stock/name if (stock/name).exists() else stock/place).read_bytes()
     if (out/name).resolve() in {(stock/name).resolve(), (stock/place).resolve()}:
         raise SystemExit("use a separate output directory")
-    made, listing, said = make(old)
+    made, listing, said = make(old, tile)
     out.mkdir(parents=True, exist_ok=True)
     for name, data in made.items():
         (out/name).write_bytes(data)

@@ -13,7 +13,14 @@
 
 ---
 
-**DOOM on NAC** (`doom-psa-nac`) is a bench prototype that integrates [`doomgeneric`](https://github.com/ozkl/doomgeneric) directly into the Peugeot 208 II NAC infotainment unit (i.MX6 ARMv7, Linux 3.10) under **Applications → Vehicle Apps → DOOM**—with zero custom Qt plugins, no SDL windowing, and no persistent flash writes during gameplay.
+**DOOM on NAC** (`doom-psa-nac`) integrates [`doomgeneric`](https://github.com/ozkl/doomgeneric) directly into the Peugeot / PSA NAC infotainment unit (i.MX6 ARMv7, Linux 3.10) under **Applications → Vehicle Apps → DOOM** (or **Connectivity**)—with zero custom Qt plugins, no SDL windowing, and no persistent flash writes during gameplay.
+
+<p align="center">
+  <img src="assets/gameplay.png" alt="DOOM running on PSA NAC" width="85%" />
+</p>
+<p align="center">
+  <img src="assets/menu-tile.png" alt="DOOM tile in Applications › Vehicle Apps" width="85%" />
+</p>
 
 > **Bench Prototype Notice:** Vehicle operation and reverse-camera priority remain unverified. Use an isolated bench or emulator.
 
@@ -65,9 +72,11 @@ bash tools/fetch_sources.sh
 # 2. Cross-compile the static ARMv7 binary
 bash tools/build.sh nac
 
-# 3. Generate icons and patched Vehicle Apps page (verifies stock hash)
+# 3. Generate icons and patched Applications page (verifies stock hash)
+#    Pass `connectivity` as the 3rd arg if your car has no Vehicle Apps tab
 python3 tools/make_icons.py icons
-python3 tools/make_pages.py /path/to/stock pages
+python3 tools/make_pages.py /path/to/stock pages            # Vehicle Apps tab
+# python3 tools/make_pages.py /path/to/stock pages connectivity  # Connectivity tab
 
 # 4. Run project verification suite
 python3 tests/verify_project.py
