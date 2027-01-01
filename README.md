@@ -11,9 +11,7 @@
 
 </div>
 
----
-
-**DOOM on NAC** (`doom-psa-nac`) integrates [`doomgeneric`](https://github.com/ozkl/doomgeneric) directly into the Peugeot / PSA NAC infotainment unit (i.MX6 ARMv7, Linux 3.10) under **Applications → Vehicle Apps → DOOM** (or **Connectivity**)—with zero custom Qt plugins, no SDL windowing, and no persistent flash writes during gameplay.
+**DOOM on NAC** integrates [`doomgeneric`](https://github.com/ozkl/doomgeneric) directly into the Peugeot / PSA NAC head unit under **Applications → Vehicle Apps → DOOM** (or **Connectivity**). It runs as a static ARMv7 process, renders to `tmpfs` (`/tmp/nac-doom`), and never overwrites stock UI files on disk.
 
 <p align="center">
   <img src="assets/gameplay.png" alt="DOOM running on PSA NAC" width="85%" />
@@ -24,80 +22,32 @@
 
 > **Bench Prototype Notice:** Vehicle operation and reverse-camera priority remain unverified. Use an isolated bench or emulator.
 
-## Architecture
+## Installation
 
-Game logic runs in an isolated static ARMv7 C process, double-buffering `320×200` BMP frames in `tmpfs` (`/tmp/nac-doom`) while QtQuick renders them on demand.
+### 1. Nactopus (Recommended)
 
-```mermaid
-flowchart LR
-    subgraph NAC UI["QtQuick 2.0 / UiKit 1.0"]
-        QML["Vehicle Apps → DOOM\n(bind-mounted QML)"]
-    end
+Install it directly through **[Nactopus](https://github.com/rootedetc/Nactopus)**, enable it, and reboot the unit.
 
-    subgraph TMPFS["/tmp/nac-doom (tmpfs)"]
-        BMP["frame0.bmp / frame1.bmp\n+ atomic state.json"]
-        IPC["keys · cmd · req"]
-    end
+### 2. Manual Script
 
-    subgraph ENGINE["Native ARMv7 Engine"]
-        DOOM["nac-doom-armv7\n(doomgeneric, static musl)"]
-        SUP["Supervisor\n(/opt/nac-doom/system/is-parked)"]
-        JS["/dev/input/js0\n(USB Gamepad)"]
-    end
-
-    QML -- "reads current frame" --> BMP
-    QML -- "touch bits & requests" --> IPC
-    DOOM -- "writes alternating BMPs" --> BMP
-    IPC --> DOOM
-    IPC --> SUP
-    JS --> DOOM
-```
-
-## Features
-
-- **Native Vehicle Apps Integration** — The default bind-mount overlay shows **Vehicle Apps** even on cars calibrated to show only **Connectivity**. It adds a **DOOM** tile whose QML view loads on demand and is released on close.
-- **Zero-Plugin, Flash-Safe Rendering** — Alternates two `320×200` BMP buffers in `tmpfs` and publishes the active frame atomically via `state.json`.
-- **Touch & USB Gamepad Support** — Play with on-screen touch controls or plug in a standard Linux USB joystick (`/dev/input/js0`).
-- **Static ARMv7 Cross-Build** — Single self-contained binary compiled with `zig cc -target arm-linux-musleabihf -mcpu=cortex_a9 -static`.
-- **Standalone or Nactopus v1** — Deploy manually via `system/install.sh` or package as a Nactopus v1 tarball.
-
-## Quick Start
-
-**Prerequisites:** Bash, Python 3, Git, [Zig](https://ziglang.org/), your matching stock QML directory, and an authorized IWAD placed at `wad/doom1.wad` or `wad/freedoom1.wad`.
-
-```sh
-# 1. Fetch doomgeneric sources
-bash tools/fetch_sources.sh
-
-# 2. Cross-compile the static ARMv7 binary
-bash tools/build.sh nac
-
-# 3. Generate icons and patched Applications page (verifies stock hash)
-#    Pass `connectivity` as the 3rd arg to place DOOM in Connectivity instead.
-python3 tools/make_icons.py icons
-python3 tools/make_pages.py /path/to/stock pages            # Vehicle Apps tab
-# python3 tools/make_pages.py /path/to/stock pages connectivity  # Connectivity tab
-
-# 4. Run project verification suite
-python3 tests/verify_project.py
-```
-
-### Standalone Bench Install
-
-Transfer `dist/bin/nac-doom-armv7`, `system/`, `pages/`, `icons/`, `qml/`, and `wad/` to the bench target (preserving directory structure), provide a trusted executable at `/opt/nac-doom/system/is-parked`, and run as `root`:
+Copy `dist/bin/nac-doom-armv7`, `system/`, `pages/`, `icons/`, `qml/`, and `wad/` to the target unit (keeping the directory structure), place a trusted executable at `/opt/nac-doom/system/is-parked`, and run as `root`:
 
 ```sh
 sh system/install.sh && reboot
 ```
 
+To uninstall a manual install:
+
+```sh
+sh system/uninstall.sh && reboot
+```
+
 ## Using the Real DOOM WAD
 
-The engine (`doomgeneric`) **is** the real DOOM engine—only the game data file (`.wad`) differs. Because id Software's commercial WADs are copyrighted, this repo cannot bundle them and references **Freedoom** (`freedoom1.wad`) only as a free drop-in placeholder.
+The repo doesn't bundle copyrighted id Software WADs. To play real DOOM instead of Freedoom, copy your WAD into `/opt/nac-doom/wad/`:
 
-To play the **real DOOM** instead, copy your own WAD into `/opt/nac-doom/wad/` (no rebuild needed):
-
-- **Official Shareware (Episode 1, free):** place `doom1.wad` at `/opt/nac-doom/wad/doom1.wad`.
-- **Full DOOM / DOOM II (if you own it):** copy your `doom.wad` (or `doom2.wad`) as `/opt/nac-doom/wad/doom1.wad` and remove `freedoom1.wad` if present.
+- **Shareware DOOM (Episode 1):** save as `doom1.wad`
+- **Full DOOM / DOOM II (if owned):** copy as `doom1.wad` and remove `freedoom1.wad` if present
 
 `nac-doom` automatically loads `doom1.wad` before falling back to `freedoom1.wad`.
 
@@ -114,25 +64,21 @@ To play the **real DOOM** instead, copy your own WAD into `/opt/nac-doom/wad/` (
 | **Automap** | — | Button `6` |
 | **Menu / Escape** | Enter button | Button `7` |
 
-## Safety & Reversibility
+## Safety
 
-- **Parking Interlock (Default: Required):** The supervisor blocks launch and halts gameplay unless `/opt/nac-doom/system/is-parked` exits `0` for fresh, confirmed parked state. No vehicle signal adapter is included—keep this interlock enabled.
-- **Screen-Hide Pause:** When the host emits its screen-hiding signal (e.g. reverse camera takeover), QML releases touch input and pauses the engine, resuming when shown again. This is not a direct reverse-gear sensor; verify on a bench.
-- **Fully Reversible:** Stock pages are never overwritten on disk—only overlaid via bind mount. To completely remove a standalone install, run `sh system/uninstall.sh` as `root` and reboot. *(Note: uninstall removes installed IWAD and config copies; keep originals backed up.)*
+- **Parking interlock required:** Launch is blocked unless `/opt/nac-doom/system/is-parked` exits `0`.
+- **Auto-pause on screen hide:** Touch input is released and the engine pauses when the host hides the screen (e.g. reverse camera).
+- **Reversible:** Stock pages are only bind-mounted, never modified on disk.
 
-## Nactopus v1 Packaging
+## Building from Source
 
-Use Nactopus separately from standalone installation. Place your trusted parking hook at `system/is-parked` before packing:
+Requires Bash, Python 3, Git, [Zig](https://ziglang.org/), your matching stock QML directory, and an IWAD at `wad/doom1.wad` or `wad/freedoom1.wad`.
 
 ```sh
-# Optional: override default packer path if needed
-export NACTOPUS_PACKER=/path/to/Nactopus/tools/pack_pkg.py
-
-sh nactopus-pkg/pack_for_nactopus.sh
+bash tools/fetch_sources.sh
+bash tools/build.sh nac
+python3 tools/make_icons.py icons
+python3 tools/make_pages.py /path/to/stock pages               # Vehicle Apps tab
+# python3 tools/make_pages.py /path/to/stock pages connectivity  # Connectivity tab
+python3 tests/verify_project.py
 ```
-
-This stages an isolated payload, recomputes manifest `sha256` (matching catalog `payload_sha256`), and outputs `dist/nac_doom-1.0.0.tar.gz`.
-
-- **Install:** Install and enable via Nactopus, then reboot. Keep the package directory accessible at boot.
-- **Uninstall:** Disable in Nactopus before uninstalling, then reboot to clear cached UI.
-- **Note:** The archive bundles any present IWADs and generated firmware pages—keep it private unless redistribution is authorized. Runtime currently reads `nac-doom.conf` (Nactopus UI settings are persisted to `state/settings.json` only).
